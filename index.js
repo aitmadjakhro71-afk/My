@@ -53,7 +53,7 @@ function emitUpdate(slot) {
 function publicStatus(slot) {
   const s = sessions.get(slot);
   return { userId: slot, label: SLOT_LABELS[slot], status: s?.status || 'offline',
-    phone: s?.phone || ALLOWED_NUMBERS.entries().find(([, v]) => v === slot)?.[0] || '' };
+    phone: s?.phone || Array.from(ALLOWED_NUMBERS.entries()).find(([, v]) => v === slot)?.[0] || '' };
 }
 function validPhone(value) {
   return typeof value === 'string' && /^\d{8,15}$/.test(value);
