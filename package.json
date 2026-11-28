@@ -1,19 +1,17 @@
 {
-  "name": "aitmad-md-bot",
-  "version": "1.2.0",
+  "name": "aitmad-pair-code-only",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Aitmad MD Bot - console pairing, Railway deployment, Baileys",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "start": "node index.js",
-    "check": "node --check index.js"
+    "start": "node index.js"
   },
   "dependencies": {
-    "@whiskeysockets/baileys": "7.0.0-rc14",
-    "dotenv": "^16.4.7",
-    "pino": "^9.6.0"
+    "@whiskeysockets/baileys": "6.7.18",
+    "dotenv": "16.4.7",
+    "pino": "9.6.0"
   }
 }
