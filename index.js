@@ -6,16 +6,20 @@ import makeWASocket, {
 import pino from 'pino';
 import fs from 'node:fs/promises';
 
-const phone = String(process.env.PAIRING_NUMBER || '923213512243').replace(/\D/g, '');
+const phone = String(process.env.PAIRING_NUMBER || '').replace(/\D/g, '');
 const authDir = process.env.AUTH_DIR || '/data/auth_info';
-const silentLogger = pino({ level: 'silent' });
+const logger = pino({ level: 'silent' });
 
-if (!phone || phone.length < 10) {
-  process.exit(0);
+if (!/^\d{10,15}$/.test(phone)) {
+  console.error('PAIRING_NUMBER is missing or invalid. Use country code + number, digits only.');
+  process.exit(1);
 }
 
-let starting = false;
 let reconnectTimer;
+let starting = false;
+let connectedNoticeSent = false;
+
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function startBot() {
   if (starting) return;
@@ -27,7 +31,7 @@ async function startBot() {
 
     const sock = makeWASocket({
       auth: state,
-      logger: silentLogger,
+      logger,
       printQRInTerminal: false,
       browser: ['Aitmad MD Bot', 'Chrome', '1.0.0'],
       syncFullHistory: false,
@@ -36,44 +40,67 @@ async function startBot() {
 
     sock.ev.on('creds.update', saveCreds);
 
-    // Pairing code is the only thing this app writes to the console.
-    if (!state.creds.registered) {
-      await new Promise(resolve => setTimeout(resolve, 2500));
-      try {
-        const code = await sock.requestPairingCode(phone);
-        process.stdout.write(`${code}\n`);
-      } catch {
-        // Keep the console silent if WhatsApp refuses the pairing request.
-      }
-    }
-
-    sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
+    // Register connection listeners BEFORE requesting the pairing code.
+    sock.ev.on('connection.update', async ({ connection, lastDisconnect }) => {
       if (connection === 'open') {
         starting = false;
+
+        if (!connectedNoticeSent) {
+          connectedNoticeSent = true;
+          try {
+            await sock.sendMessage(`${phone}@s.whatsapp.net`, {
+              text: '✅ Aitmad MD Bot successfully connected to WhatsApp.'
+            });
+          } catch {
+            // Connection remains active even if the notification cannot be sent.
+          }
+        }
         return;
       }
 
       if (connection === 'close') {
         starting = false;
+        connectedNoticeSent = false;
+
         const statusCode = lastDisconnect?.error?.output?.statusCode;
-        if (statusCode === DisconnectReason.loggedOut) return;
+        if (statusCode === DisconnectReason.loggedOut) {
+          console.error('WhatsApp session logged out. Clear the saved session only if you intend to pair again.');
+          return;
+        }
 
         clearTimeout(reconnectTimer);
         reconnectTimer = setTimeout(() => {
-          startBot().catch(() => {});
+          startBot().catch(err => console.error('Reconnect failed:', err?.message || err));
         }, 3000);
       }
     });
 
-    // Prevent unhandled socket errors from printing extra console output.
-    sock.ev.on('error', () => {});
-  } catch {
+    if (!state.creds.registered) {
+      await delay(2000);
+      try {
+        const code = await sock.requestPairingCode(phone);
+        // Successful startup output: pairing code only.
+        process.stdout.write(`${code}\n`);
+      } catch (err) {
+        starting = false;
+        console.error('Pairing code request failed:', err?.message || String(err));
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(() => {
+          startBot().catch(e => console.error('Retry failed:', e?.message || e));
+        }, 10000);
+      }
+    }
+  } catch (err) {
     starting = false;
+    console.error('Bot startup failed:', err?.message || String(err));
     clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(() => {
-      startBot().catch(() => {});
-    }, 5000);
+      startBot().catch(e => console.error('Retry failed:', e?.message || e));
+    }, 10000);
   }
 }
 
-startBot().catch(() => {});
+startBot().catch(err => {
+  console.error('Fatal startup error:', err?.message || err);
+  process.exitCode = 1;
+});
