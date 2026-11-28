@@ -1,8 +1,9 @@
 {
   "name": "aitmad-md-bot",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
+  "description": "Aitmad MD Bot - console pairing, Railway deployment, Baileys",
   "engines": {
     "node": ">=20"
   },

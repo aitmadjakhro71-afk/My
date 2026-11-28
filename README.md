@@ -1,17 +1,11 @@
-# Aitmad MD Bot — Railway + Private Pairing Dashboard
+# Aitmad MD Bot — Console Pairing Edition
 
-## What this build does
-- Requests a Baileys WhatsApp pairing code at startup.
-- Shows the code on a password-protected web dashboard at `/dashboard`.
-- Does not print the pairing code to Railway logs, WhatsApp chat, or a URL.
-- Includes `/health` endpoint for Railway.
-- Uses `/data/auth_info` for persistent WhatsApp auth and `/data/settings.json` for settings.
-- Includes core commands, selected group admin commands, and basic utility/fun commands.
+This version has **no dashboard, no website, and no dashboard password**.
 
 ## Railway setup
-1. Upload the files in this ZIP to the root of a private GitHub repository (do not create a nested project folder).
-2. Deploy that repository to Railway.
-3. Add a Railway Volume and mount it at `/data`.
+1. Upload all files from this ZIP to the root of your GitHub repository.
+2. Deploy the repository to Railway.
+3. Add a Railway Volume mounted at `/data` so the WhatsApp session survives restarts.
 4. Add these Railway Variables:
    - `OWNER_NAME` = `Aitmad`
    - `OWNER_NUMBER` = `923213512243`
@@ -19,27 +13,27 @@
    - `PREFIX` = `.`
    - `AUTH_DIR` = `/data/auth_info`
    - `DATA_DIR` = `/data`
-   - `DASHBOARD_USER` = `aitmad`
-   - `DASHBOARD_PASSWORD` = a long, unique password of your own
-5. Start command: `npm start`
-6. Healthcheck path: `/health`
-7. Deploy. Open the Railway-generated public domain using HTTPS and add `/dashboard`.
-8. Browser asks for username/password (HTTP Basic Authentication). Enter `DASHBOARD_USER` and `DASHBOARD_PASSWORD`. Pairing code will be shown on this private page.
-9. On your phone: WhatsApp > Linked devices > Link with phone number, then enter the code.
+5. Set Start Command to `npm start`.
+6. Open Railway → your service → Deployments → latest deployment → View Logs.
+7. The pairing code is printed in those logs. On your phone: WhatsApp → Linked devices → Link with phone number, then enter the code.
+8. After successful connection, the bot sends a WhatsApp confirmation message to the owner number. If the connection drops, it attempts to notify the owner and reconnect. If WhatsApp reports a logged-out session, it prints a log notice and attempts an owner notification if the socket still permits sending.
 
-## Important
-- The pairing code is an account-linking credential. Do not put it in a URL, query string, public page, screenshots, or share it with anyone.
-- The dashboard uses HTTP Basic Authentication; access it only through Railway HTTPS and use a strong unique password.
-- The owner phone number and pairing number are configured from Railway Variables, not embedded in application source.
-- Mount a Railway Volume at `/data`; without persistent storage, the session may be lost on redeploy/restart.
-- If the account is already registered in the saved auth folder, the bot reconnects using that session and will not request a new pairing code. To pair a different account, stop the service and clear only the old auth folder on the persistent volume after backing up anything needed.
-- Never commit `.env`, `auth_info`, or session files to GitHub.
-- Baileys is an unofficial WhatsApp Web client library; protocol changes can affect compatibility.
+## Session behavior
+- Existing valid auth files are reused. The bot will not generate a new pairing code when already registered.
+- For a fresh pairing, the persistent auth folder must not already contain a registered session.
+- Do not delete the auth folder unless you intentionally want to unlink/re-pair the bot.
+- Never share or upload the auth folder.
 
-## Implemented command groups
+## Node version
+Use Node.js 20 or newer (Node.js 22 recommended). Baileys v7 release candidate requires a modern Node runtime. Do not run this build on Node 16.
+
+## Implemented in this starter
 Core: `.menu`, `.ping`, `.alive`, `.owner`, `.runtime`, `.info`, `.pair`, `.health`
 Owner: `.public`, `.self`, `.mode`, `.prefix`, `.autoread`, `.autotyping`, `.setbio`, `.restart`
 Group admin: `.add`, `.kick`, `.promote`, `.demote`, `.mute`, `.unmute`, `.tagall`, `.hidetag`, `.antilink`, `.welcome`, `.goodbye`, `.setdesc`, `.setname`, `.linkgc`, `.listadmin`, `.groupinfo`, `.revoke`, `.open`, `.close`, `.disappearing`
 Tools/fun: `.calc`, `.coinflip`, `.dice`, `.8ball`, `.joke`, `.truth`, `.dare`, `.riddle`, `.compliment`, `.motivate`, `.shayari`, `.goodnight`
 
-The remaining commands from the full menu (downloaders, AI, image/video, anime, translation, weather, premium database, broadcast, anti-delete, etc.) require their own APIs, storage, and additional modules. They are not falsely advertised as working in this starter.
+Other commands from the longer menu (downloaders, AI, image/video, anime, translation, weather, premium storage, broadcast, anti-delete, etc.) need their own integrations and are not implemented as working features in this starter.
+
+## Important
+Baileys is an unofficial WhatsApp Web client library. WhatsApp protocol changes can affect connectivity. No code can guarantee uninterrupted login or zero deployment errors.
