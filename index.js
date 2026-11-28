@@ -1,8 +1,27 @@
 import 'dotenv/config';
-import makeWASocket, {
-  useMultiFileAuthState,
-  DisconnectReason
-} from '@whiskeysockets/baileys';
+import * as baileys from '@whiskeysockets/baileys';
+
+// Support both Baileys ESM export shapes (default and named exports).
+const makeWASocket = [
+  baileys.default,
+  baileys.makeWASocket,
+  baileys.default?.default
+].find(value => typeof value === 'function');
+
+const useMultiFileAuthState =
+  baileys.useMultiFileAuthState ?? baileys.default?.useMultiFileAuthState;
+
+const DisconnectReason =
+  baileys.DisconnectReason ?? baileys.default?.DisconnectReason;
+
+if (typeof makeWASocket !== 'function') {
+  throw new TypeError(
+    `Baileys socket export is not a function. Available exports: ${Object.keys(baileys).join(', ')}`
+  );
+}
+if (typeof useMultiFileAuthState !== 'function') {
+  throw new TypeError('Baileys useMultiFileAuthState export is missing.');
+}
 import pino from 'pino';
 import fs from 'node:fs/promises';
 
