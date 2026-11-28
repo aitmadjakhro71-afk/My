@@ -19,9 +19,9 @@ small{color:var(--muted)}#notice{min-height:22px;color:var(--cyan);margin-top:8p
 </style>
 </head>
 <body><main>
-<div class="top"><div><h1>AITMAD MD BOT API</h1><div class="sub">Multi-user WhatsApp connection dashboard</div></div><span class="pill" id="health">Checking API…</span></div>
+<div class="top"><div><h1>AITMAD MD BOT API</h1><div class="sub">Private dashboard · exactly two approved WhatsApp numbers</div></div><span class="pill" id="health">Checking API…</span></div>
 <div class="grid">
- <div class="card"><div class="muted">Registered users</div><div class="num" id="users">—</div></div>
+ <div class="card"><div class="muted">Approved numbers</div><div class="num" id="users">2</div></div>
  <div class="card"><div class="muted">Connected sessions</div><div class="num" id="connected">—</div></div>
  <div class="card"><div class="muted">Connecting sessions</div><div class="num" id="connecting">—</div></div>
 </div>
@@ -30,40 +30,29 @@ small{color:var(--muted)}#notice{min-height:22px;color:var(--cyan);margin-top:8p
 <div class="row"><input id="adminKey" type="password" placeholder="Admin key" autocomplete="off"><button id="login">Open dashboard</button></div><div id="notice"></div>
 </section>
 <section class="card" style="margin-top:16px">
-<div class="row" style="justify-content:space-between"><h2>User API keys</h2><button id="create" disabled>Create user</button></div>
-<p class="muted">Create a separate API key for each person. The key is displayed only once.</p>
-<div id="newKey" class="result" hidden></div>
-<div style="overflow:auto"><table><thead><tr><th>User ID</th><th>Status</th><th>Phone</th><th>Action</th></tr></thead><tbody id="sessions"><tr><td colspan="4" class="muted">Admin login required.</td></tr></tbody></table></div>
+<div class="row" style="justify-content:space-between"><h2>Approved sessions</h2></div>
+<p class="muted">Only the owner and the approved friend number are allowed. No third number can pair.</p>
+<div style="overflow:auto"><table><thead><tr><th>Slot</th><th>Status</th><th>Connected phone</th><th>Action</th></tr></thead><tbody id="sessions"><tr><td colspan="4" class="muted">Admin login required.</td></tr></tbody></table></div>
 </section>
 
 <section class="card" style="margin-top:16px">
 <h2>Connect your WhatsApp</h2>
-<p class="muted">Paste the personal API key issued by the administrator. Only connect a WhatsApp account you own or are authorized to link.</p>
-<div class="field"><label for="userKey">Your API key</label><input id="userKey" type="password" placeholder="ait_..." autocomplete="off"></div>
-<div class="field"><label for="phone">WhatsApp number with country code</label><input id="phone" inputmode="numeric" placeholder="31612345678"></div>
-<div class="row"><button id="pair">Generate pairing code</button><button class="secondary" id="statusBtn">Refresh status</button></div>
+<p class="muted">Sign in with the server ADMIN_KEY above. Only these two numbers are accepted.</p>
+<div class="field"><label for="phone">Approved WhatsApp number (country code + digits)</label><input id="phone" inputmode="numeric" placeholder="923213512243" value="923213512243"></div>
+<div class="row"><button id="pair">Generate real pairing code</button><button class="secondary" id="statusBtn">Refresh status</button></div>
 <div class="result" id="pairResult" style="margin-top:12px">Pairing code and connection status will appear here.</div>
 </section>
 
-<section class="card" style="margin-top:16px"><h2>API quick guide</h2>
-<p class="muted">Use each user's API key from your own backend. Never place a permanent API key in public HTML/JavaScript.</p>
-<div class="result"><code>POST /api/sessions/pair</code><br><code>Header: x-api-key: USER_API_KEY</code><br><code>JSON: {"phone":"31612345678"}</code></div>
-<div class="result" style="margin-top:10px"><code>GET /api/sessions/status</code><br><code>POST /api/messages/send</code><br><code>DELETE /api/sessions</code></div>
-</section>
+
 </main>
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const $=id=>document.getElementById(id);let key='',socket=null;
 async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{'content-type':'application/json','x-admin-key':key,...opts.headers}});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}
-function draw(list){$('sessions').innerHTML='';if(!list.length){$('sessions').innerHTML='<tr><td colspan="4">No users yet.</td></tr>';return}
-for(const s of list){const tr=document.createElement('tr');for(const v of [s.userId,s.status,s.phone||'—']){const td=document.createElement('td');td.textContent=v; if(v==='connected')td.className='status';tr.appendChild(td)}
-const td=document.createElement('td'),b=document.createElement('button');b.className='secondary';b.textContent='Disable';b.onclick=async()=>{try{await api('/api/admin/users/'+encodeURIComponent(s.userId)+'/disable',{method:'POST'});await refresh()}catch(e){$('notice').textContent=e.message}};td.appendChild(b);tr.appendChild(td);$('sessions').appendChild(tr)}}
-async function refresh(){const d=await api('/api/admin/overview');$('users').textContent=d.totalUsers;$('connected').textContent=d.connected;$('connecting').textContent=d.connecting;draw(d.sessions)}
-$('login').onclick=async()=>{key=$('adminKey').value;try{await refresh();$('create').disabled=false;$('notice').textContent='Dashboard connected.';if(socket)socket.disconnect();socket=io({auth:{adminKey:key}});socket.on('session:update',refresh)}catch(e){$('notice').textContent=e.message;key=''}};
-$('create').onclick=async()=>{try{const d=await api('/api/admin/users',{method:'POST',body:'{}'});$('newKey').hidden=false;$('newKey').textContent='User ID: '+d.userId+' | API Key: '+d.apiKey+' — Copy and store this key securely now.';await refresh()}catch(e){$('notice').textContent=e.message}};
-
-async function userApi(url,opts={}){const k=$('userKey').value.trim();const r=await fetch(url,{...opts,headers:{'content-type':'application/json','x-api-key':k,...opts.headers}});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}
-$('pair').onclick=async()=>{try{$('pairResult').textContent='Requesting pairing code…';const d=await userApi('/api/sessions/pair',{method:'POST',body:JSON.stringify({phone:$('phone').value.trim()})});$('pairResult').textContent='Pairing code: '+d.pairingCode+'\\n'+d.instructions}catch(e){$('pairResult').textContent=e.message}};
-$('statusBtn').onclick=async()=>{try{const d=await userApi('/api/sessions/status');$('pairResult').textContent='Status: '+d.status+'\\nPhone: '+(d.phone||'—')}catch(e){$('pairResult').textContent=e.message}};
+function draw(list){$('sessions').innerHTML='';for(const s of list){const tr=document.createElement('tr');for(const v of [s.label||s.userId,s.status,s.phone||'—']){const td=document.createElement('td');td.textContent=v;if(v==='connected')td.className='status';tr.appendChild(td)}const td=document.createElement('td'),b=document.createElement('button');b.className='secondary';b.textContent='Disconnect';b.onclick=async()=>{try{await api('/api/admin/sessions/'+encodeURIComponent(s.userId)+'/disconnect',{method:'POST'});await refresh()}catch(e){$('notice').textContent=e.message}};td.appendChild(b);tr.appendChild(td);$('sessions').appendChild(tr)}}
+async function refresh(){const d=await api('/api/admin/overview');$('users').textContent='2';$('connected').textContent=d.connected;$('connecting').textContent=d.connecting;draw(d.sessions)}
+$('login').onclick=async()=>{key=$('adminKey').value;try{await refresh();$('notice').textContent='Dashboard connected. Only the two approved numbers can pair.';if(socket)socket.disconnect();socket=io({auth:{adminKey:key}});socket.on('session:update',refresh)}catch(e){$('notice').textContent=e.message;key=''}};
+$('pair').onclick=async()=>{try{$('pairResult').textContent='Requesting a real pairing code from Baileys…';const d=await api('/api/admin/sessions/pair',{method:'POST',body:JSON.stringify({phone:$('phone').value.trim()})});$('pairResult').textContent='Pairing code: '+d.pairingCode+'\n'+d.instructions;await refresh()}catch(e){$('pairResult').textContent=e.message}};
+$('statusBtn').onclick=async()=>{try{const d=await api('/api/admin/sessions/status');$('pairResult').textContent=d.sessions.map(s=>(s.label||s.userId)+': '+s.status+' ('+(s.phone||'—')+')').join('\n');draw(d.sessions);$('connected').textContent=d.sessions.filter(s=>s.status==='connected').length}catch(e){$('pairResult').textContent=e.message}};
 fetch('/health').then(r=>r.json()).then(d=>$('health').textContent=d.ok?'API ONLINE':'API ERROR').catch(()=>$('health').textContent='API OFFLINE');
 </script></body></html>
