@@ -1,29 +1,51 @@
-# AITMAD MD BOT API — Two-number private pairing
+# Aitmad MD Bot — Railway starter
 
-## Approved WhatsApp numbers
-- Primary owner: `923213512243` (the supplied `03213512243` number in international format)
-- Approved friend: `923413361897`
+## Important scope note
+This is a working starter for the WhatsApp connection, console pairing flow, persistent auth (when Railway Volume is mounted), health endpoint, core commands, selected group administration commands, and basic utility/fun commands.
 
-The pairing endpoint rejects every other number. The website requires the server `ADMIN_KEY`; keep it private and use HTTPS. The owner/friend slots have separate Baileys auth folders under `DATA_DIR/sessions`.
+The complete menu supplied by the owner is **not all implemented in this first build**. Commands that need external services (downloaders, weather, translation, AI, image tools, anime, etc.) deliberately return a clear "integration not configured" response instead of pretending to work. Add API credentials and modules before enabling those features.
 
-## Requirements and deploy
-- Node.js 20+
-- Persistent volume mounted at `/data`
-- Environment: `PORT=3000`, `DATA_DIR=/data`, and a random `ADMIN_KEY` of at least 24 characters
-- Install with `npm install`; start with `npm start`. Use one server instance and persistent `/data` storage.
+## Requirements
+- Node.js 20+ (Node.js 22 recommended)
+- Railway service with a persistent Volume mounted at `/data`
+- WhatsApp account that you own or are authorized to link
 
-Open the website, enter `ADMIN_KEY`, select one of the two approved phone numbers, and click **Generate real pairing code**. On the matching phone, open WhatsApp → Linked devices → Link a device → Link with phone number instead.
+## Railway setup
+1. Upload this project to a GitHub repository.
+2. Create a Railway project and deploy the repository.
+3. Add a Volume and mount it at `/data`. This preserves `/data/auth_info` and `/data/settings.json` across deployments.
+4. Add Railway Variables:
+   - `PAIRING_NUMBER` = your number with country code, digits only (example format: `923001234567`)
+   - `OWNER_NUMBER` = your owner number, digits only
+   - `OWNER_NAME` = `Aitmad`
+   - `PREFIX` = `.`
+   - `AUTH_DIR` = `/data/auth_info`
+   - `DATA_DIR` = `/data`
+5. Start command: `npm start`
+6. Healthcheck path: `/health`
+7. Deploy, then open the deployment logs. The pairing code is printed there, not in WhatsApp chat.
+8. On your phone: WhatsApp > Linked devices > Link a device > Link with phone number, then enter the code.
 
-## API
-- `POST /api/admin/sessions/pair` — admin-authenticated; JSON `{ "phone": "923213512243" }`
-- `GET /api/admin/overview` — admin-authenticated dashboard snapshot
-- `GET /api/admin/sessions/status` — admin-authenticated session status
-- `POST /api/admin/sessions/:slot/disconnect` — admin-authenticated; slot is `owner` or `friend`
-- `GET /health` — basic health check
+## Commands currently implemented
+- Core: `.menu`, `.ping`, `.alive`, `.owner`, `.runtime`, `.info`, `.health`, `.pair`
+- Owner: `.public`, `.self`, `.mode`, `.prefix`, `.autoread`, `.autotyping`, `.setbio`, `.restart`
+- Group admin: `.add`, `.kick`, `.promote`, `.demote`, `.mute`, `.unmute`, `.tagall`, `.hidetag`, `.antilink`, `.welcome`, `.goodbye`, `.setdesc`, `.setname`, `.linkgc`, `.listadmin`, `.warn`, `.resetwarn`, `.groupinfo`, `.revoke`, `.open`, `.close`, `.disappearing`
+- Basic tools/fun: `.calc`, `.coinflip`, `.dice`, `.8ball`, `.joke`, `.compliment`, `.motivate`, `.goodnight`, `.truth`, `.dare`, `.riddle`, `.shayari`
 
-All pairing and dashboard endpoints require `x-admin-key`. Do not put the key in public source control or share it. This project currently contains the connection/API service, not the full WhatsApp command-handler bot; the command menu must be integrated into the Baileys message handler separately.
+## Not yet integrated
+Downloaders, AI chat, media conversion, sticker/image processing, weather, translation, anime, channel automation, premium database, broadcast, anti-delete, and other commands that require external APIs, databases, or additional privacy/security decisions.
 
-Baileys is an unofficial WhatsApp Web library. Use only with the account holder's consent, follow WhatsApp rules, and avoid unsolicited/bulk messaging. Keep one server replica and persistent storage so sessions are not lost.
+## Security notes
+- Never share your pairing code or the `/data/auth_info` folder.
+- Do not commit `.env` or authentication files to GitHub.
+- Use commands only in groups where you have permission.
+- Avoid bulk unsolicited messaging. The project does not include mass broadcast.
+- `.vv` is not implemented as a view-once bypass.
+- Baileys is an unofficial WhatsApp Web client library; WhatsApp may change its protocol and disconnect linked clients.
 
-
-Pairing diagnostics: each successful code generation is printed to the private server console. Treat server logs as secrets because they contain a live pairing code. Repeated pairing requests replace a stale unregistered socket; already-registered sessions must be disconnected/reset before requesting a new pairing code.
+## Local checks
+```bash
+npm install
+npm run check
+npm start
+```

@@ -1,15 +1,19 @@
 {
-  "name": "aitmad-md-bot-api",
-  "version": "1.1.0",
+  "name": "aitmad-md-bot",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Private Baileys pairing service restricted to two approved WhatsApp numbers",
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node index.js", "dev": "node --watch index.js" },
+  "description": "Aitmad MD Bot - Baileys WhatsApp bot starter for Railway",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "check": "node --check index.js"
+  },
   "dependencies": {
-    "@whiskeysockets/baileys": "6.7.18",
-    "express": "^5.1.0",
-    "socket.io": "^4.8.1",
-    "pino": "^9.7.0"
+    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "pino": "^9.6.0",
+    "dotenv": "^16.4.7"
   }
 }
