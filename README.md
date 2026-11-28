@@ -1,50 +1,26 @@
-# AITMAD MD BOT API
+# AITMAD MD BOT API — Two-number private pairing
 
-Railway-ready starter for a consent-based multi-user WhatsApp Web connection service using Baileys.
+## Approved WhatsApp numbers
+- Primary owner: `923213512243` (the supplied `03213512243` number in international format)
+- Approved friend: `923413361897`
 
-## Requirements
+The pairing endpoint rejects every other number. The website requires the server `ADMIN_KEY`; keep it private and use HTTPS. The owner/friend slots have separate Baileys auth folders under `DATA_DIR/sessions`.
+
+## Requirements and deploy
 - Node.js 20+
-- A persistent Railway Volume mounted at `/data`
-- `ADMIN_KEY`: random secret, at least 24 characters
-- `DATA_DIR=/data`
+- Persistent volume mounted at `/data`
+- Environment: `PORT=3000`, `DATA_DIR=/data`, and a random `ADMIN_KEY` of at least 24 characters
+- Install with `npm install`; start with `npm start`
 
-## Deploy
-1. Upload this project to a private GitHub repository.
-2. Create a Railway service from the repository.
-3. Set the environment variables above.
-4. Add a Railway Volume mounted at `/data`.
-5. Deploy with start command `npm start`.
-6. Open the public domain. Enter `ADMIN_KEY` in the dashboard.
-7. Click **Create user**. Copy the generated API key; it is displayed once.
+Open the website, enter `ADMIN_KEY`, select one of the two approved phone numbers, and click **Generate real pairing code**. On the matching phone, open WhatsApp → Linked devices → Link a device → Link with phone number instead.
 
-## User API
-All endpoints require `x-api-key` belonging to that user.
+## API
+- `POST /api/admin/sessions/pair` — admin-authenticated; JSON `{ "phone": "923213512243" }`
+- `GET /api/admin/overview` — admin-authenticated dashboard snapshot
+- `GET /api/admin/sessions/status` — admin-authenticated session status
+- `POST /api/admin/sessions/:slot/disconnect` — admin-authenticated; slot is `owner` or `friend`
+- `GET /health` — basic health check
 
-### Create pairing code
-`POST /api/sessions/pair`
-```json
-{ "phone": "31612345678" }
-```
-Phone must contain country code and digits only. The account owner must enter the returned code in WhatsApp > Linked devices > Link a device > Link with phone number instead.
+All pairing and dashboard endpoints require `x-admin-key`. Do not put the key in public source control or share it. This project currently contains the connection/API service, not the full WhatsApp command-handler bot; the command menu must be integrated into the Baileys message handler separately.
 
-### Check status
-`GET /api/sessions/status`
-
-### Send a text message
-`POST /api/messages/send`
-```json
-{ "to": "31612345678", "message": "Hello" }
-```
-
-### Disconnect and delete that user's local session
-`DELETE /api/sessions`
-
-## Important limitations / production hardening
-- This is a starter implementation, not a fully audited production service.
-- Baileys is an unofficial WhatsApp Web library and may break when WhatsApp changes its protocol. Use responsibly; do not spam or send unsolicited bulk messages.
-- Use only accounts whose owners explicitly authorize linking. Users should be able to disconnect at any time.
-- `useMultiFileAuthState` is convenient for a starter, but Baileys documentation recommends a database-backed auth store for production. The `/data` volume is essential here; ephemeral filesystems lose sessions.
-- Keep `ADMIN_KEY`, user API keys, and `/data/sessions` private. Do not commit `data/` or publish API keys in browser code.
-- Add HTTPS, rate limiting, per-user quotas, encrypted session storage, audit logs, backups, and a proper user login/consent flow before opening this service to the public.
-- Run a single application replica unless you implement distributed session ownership/locking. Two replicas must never open the same WhatsApp session simultaneously.
-- Pairing-code endpoint is rate-limited only by your hosting/network at this starter stage; add application-level per-user throttling before public launch.
+Baileys is an unofficial WhatsApp Web library. Use only with the account holder's consent, follow WhatsApp rules, and avoid unsolicited/bulk messaging. Keep one server replica and persistent storage so sessions are not lost.

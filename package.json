@@ -3,9 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Multi-user WhatsApp Web API with pairing codes and live dashboard",
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node index.js", "dev": "node --watch index.js" },
+  "description": "Private Baileys pairing service restricted to two approved WhatsApp numbers",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
   "dependencies": {
     "@whiskeysockets/baileys": "latest",
     "express": "^5.1.0",
